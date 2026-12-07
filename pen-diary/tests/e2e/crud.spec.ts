@@ -1,0 +1,44 @@
+import { test, expect, _electron as electron } from '@playwright/test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import { format } from 'date-fns';
+test('CRUD, blank fields, inverse dates, dirty cancellation and restart', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'diary-crud-'));
+  let app = await electron.launch({ args: ['.'], env: { ...process.env, DIARY_TEST_DATA: dir } });
+  try {
+    let page = await app.firstWindow();
+    await page.getByRole('button', { name: format(new Date(), 'yyyy-MM-dd'), exact: true }).click();
+    await page.getByRole('button', { name: '新建事件', exact: true }).click();
+    await page.getByRole('button', { name: '保存', exact: true }).click();
+    await expect(page.locator('.event-list')).toContainText('未命名事件');
+    await page.getByRole('button', { name: '未命名事件', exact: true }).click();
+    await page.getByRole('button', { name: '编辑', exact: true }).click();
+    await page.getByLabel('标题', { exact: true }).fill('新标题');
+    await page.getByRole('button', { name: '取消', exact: true }).click();
+    await expect(page.getByRole('dialog').last()).toContainText('放弃未保存');
+    await page.getByRole('button', { name: '继续编辑', exact: true }).click();
+    await expect(page.getByLabel('标题', { exact: true })).toHaveValue('新标题');
+    await page.getByLabel('开始日期', { exact: true }).fill('2026-12-01');
+    await page.getByLabel('结束日期', { exact: true }).fill('2026-11-01');
+    await page.getByRole('button', { name: '保存', exact: true }).click();
+    await expect(page.getByRole('alert')).toHaveText('暂无时序之力');
+    await page.getByLabel('结束日期', { exact: true }).fill('2026-12-02');
+    await page.getByLabel('输入 Tag').fill('Travel');
+    await page.getByRole('button', { name: '保存', exact: true }).click();
+    await expect(page.getByRole('dialog').last()).toContainText('新标题');
+    await app.close();
+    app = await electron.launch({ args: ['.'], env: { ...process.env, DIARY_TEST_DATA: dir } });
+    page = await app.firstWindow();
+    const snapshot = await page.evaluate(() => window.diary.snapshot());
+    expect(snapshot.ok && snapshot.value.events[0].title).toBe('新标题');
+    expect(snapshot.ok && snapshot.value.tags[0].name).toBe('Travel');
+    await page.getByRole('button', { name: '下个月' }).click();
+    await page.getByRole('button', { name: '2026-12-01', exact: true }).click();
+    await page.getByRole('button', { name: '新标题', exact: true }).click();
+    await page.getByRole('button', { name: '删除事件', exact: true }).click();
+    await expect(page.getByRole('dialog').last()).toContainText('真的是最后了吗？');
+    await page.getByRole('button', { name: '删除', exact: true }).click();
+    await expect(page.locator('.event-list')).toContainText('又是风平浪静的一天呢');
+  } finally { await app.close(); await rm(dir, { recursive: true, force: true }); }
+});

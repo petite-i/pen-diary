@@ -1,0 +1,60 @@
+{
+  "name": "quiet-diary",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline portable diary for Windows",
+  "author": "Personal",
+  "main": "out/main/index.cjs",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests scripts",
+    "test": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:e2e": "playwright test",
+    "dist:win": "node scripts/build.mjs && electron-builder --win zip --x64",
+    "test:all": "node scripts/verify.mjs"
+  },
+  "dependencies": {
+    "@radix-ui/react-dialog": "1.1.15",
+    "date-fns": "4.1.0",
+    "docx": "9.5.1",
+    "lucide-react": "0.468.0",
+    "lunar-javascript": "1.7.7",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "react-hook-form": "7.62.0",
+    "sharp": "0.34.3",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.34.0",
+    "@playwright/test": "1.55.0",
+    "@testing-library/react": "16.3.0",
+    "@types/node": "22.17.2",
+    "@types/react": "19.1.10",
+    "@types/react-dom": "19.1.9",
+    "@vitejs/plugin-react": "4.7.0",
+    "electron": "37.3.1",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.25.9",
+    "eslint": "9.34.0",
+    "globals": "16.3.0",
+    "fflate": "0.8.2",
+    "jsdom": "26.1.0",
+    "typescript": "5.9.2",
+    "typescript-eslint": "8.41.0",
+    "vite": "6.3.5",
+    "vitest": "3.2.4"
+  },
+  "build": {
+    "appId": "local.quiet.diary",
+    "productName": "QuietDiary",
+    "directories": { "output": "release" },
+    "files": ["out/**/*", "package.json"],
+    "asarUnpack": ["node_modules/sharp/**/*", "node_modules/@img/**/*"],
+    "win": { "target": "zip", "signAndEditExecutable": false },
+    "artifactName": "QuietDiary-${version}-win-x64.zip"
+  }
+}

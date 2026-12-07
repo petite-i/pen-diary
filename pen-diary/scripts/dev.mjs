@@ -1,0 +1,13 @@
+import { spawn } from 'node:child_process';
+import { createServer } from 'vite';
+import { build } from 'esbuild';
+import electron from 'electron';
+await build({ entryPoints: ['src/main/index.ts'], outfile: 'out/main/index.cjs', bundle: true, platform: 'node', format: 'cjs', packages: 'external' });
+await build({ entryPoints: ['src/main/export-worker.ts'], outfile: 'out/main/export-worker.cjs', bundle: true, platform: 'node', format: 'cjs', packages: 'external' });
+await build({ entryPoints: ['src/preload/index.ts'], outfile: 'out/preload/index.cjs', bundle: true, platform: 'node', format: 'cjs', external: ['electron'] });
+const server = await createServer({ server: { port: 5173, strictPort: false } });
+await server.listen();
+const url = server.resolvedUrls.local[0];
+console.log(`Desktop renderer: ${url}`);
+const child = spawn(electron, ['.'], { stdio: 'inherit', env: { ...process.env, DIARY_DEV_URL: url } });
+child.on('exit', async code => { await server.close(); process.exit(code ?? 0); });
